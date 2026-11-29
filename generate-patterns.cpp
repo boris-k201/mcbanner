@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
     ofstream out;
     out.open(argv[2]);
     out << "#pragma once\n\n#include <map>\n#include<string>\n#include<array>\n\n";
-    out << "const std::map<std::string, std::array<unsigned char, 20*40>> patterns = {\n";
+    out << "const std::map<std::string, std::array<unsigned char, 20*40>> PATTERNS = {\n";
     for (auto it = patterns.begin(); it != patterns.end(); it++) {
         out << "    {\"" << it->first << "\", {";
         for (int i = 0; i < 20*40; i++)
