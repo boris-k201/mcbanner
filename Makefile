@@ -12,7 +12,7 @@ GENEXECUTABLE=generate-patterns
 all: $(SOURCES) $(EXECUTABLE)
 
 gen:
-	$(CC) $(CFLAGS) $(GENSOURCES) -o $(GENEXECUTABLE)
+	$(CC) $(GENSOURCES) -o $(GENEXECUTABLE)
 clean:
 	rm *.o $(EXECUTABLE) $(GENEXECUTABLE)
 	
