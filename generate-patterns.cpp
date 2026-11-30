@@ -20,12 +20,14 @@ unsigned char* crop_asset(path asset) {
     unsigned char* data = (unsigned char*)rpng_load_image(asset.c_str(), &width, &height, &channels, &bits);
     unsigned char* data2;
     if (data != NULL) {
-        data2 = new unsigned char[new_width * new_height];
+        data2 = new unsigned char[new_width * new_height*2];
         for (int i = 0; i < new_width * new_height; i++) {
             int x = offset_x + i % new_width;
             int y = offset_y + i / new_width;
-            if (asset.stem() == "base") data2[i] = 255-data[y*width+x];
-            else data2[i] = data[(y*width+x+1)*channels-1];
+            data2[i*2] = data[(y*width+x+1)*channels-1];
+            data2[i*2+1] = data[(y*width+x)*channels];
+            // if (asset.stem() == "base") data2[i] = 255-data[y*width+x];
+            // else data2[i] = data[(y*width+x+1)*channels-1];
         }
     }
     RPNG_FREE(data);
@@ -38,11 +40,12 @@ unsigned char* crop_asset_shield(path asset) {
     unsigned char* data = (unsigned char*)rpng_load_image(asset.c_str(), &width, &height, &channels, &bits);
     unsigned char* data2;
     if (data != NULL) {
-        data2 = new unsigned char[new_width * new_height];
+        data2 = new unsigned char[new_width * new_height * 2];
         for (int i = 0; i < new_width * new_height; i++) {
             int x = offset_x + i % new_width;
             int y = offset_y + i / new_width;
-            data2[i] = data[(y*width+x+1)*channels-1];
+            data2[i*2] = data[(y*width+x+1)*channels-1];
+            data2[i*2+1] = data[(y*width+x)*channels];
         }
     }
     RPNG_FREE(data);
@@ -72,19 +75,19 @@ int main(int argc, char* argv[]) {
 
     ofstream out;
     out.open(argv[2]);
-    out << "#pragma once\n\n#include <map>\n#include<string>\n#include<array>\n\n";
-    out << "const std::map<std::string, std::array<unsigned char, 20*40>> PATTERNS = {\n";
+    out << "#pragma once\n\n#include <map>\n#include <string>\n#include <array>\n\n";
+    out << "const std::map<std::string, std::array<unsigned char, 20*40*2>> PATTERNS = {\n";
     for (auto it = patterns.begin(); it != patterns.end(); it++) {
         out << "    {\"" << it->first << "\", {";
-        for (int i = 0; i < 20*40; i++)
+        for (int i = 0; i < 20*40*2; i++)
             out << (int)it->second[i] << ", ";
         out << "}},\n";
     }
     out << "};\n\n";
-        out << "const std::map<std::string, std::array<unsigned char, 10*20>> PATTERNS_SHIELD = {\n";
+        out << "const std::map<std::string, std::array<unsigned char, 10*20*2>> PATTERNS_SHIELD = {\n";
     for (auto it = patterns_shield.begin(); it != patterns_shield.end(); it++) {
         out << "    {\"" << it->first << "\", {";
-        for (int i = 0; i < 10*20; i++)
+        for (int i = 0; i < 10*20*2; i++)
             out << (int)it->second[i] << ", ";
         out << "}},\n";
     }

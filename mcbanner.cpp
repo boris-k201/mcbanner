@@ -151,22 +151,23 @@ int main(int argc, char* argv[]) {
     vector<pair<string, int>> layers = parseCode(argv[1]);
 
     for (size_t i = 0; i < layers.size(); i++) {
+        cout << layers[i].first << " " << layers[i].second << "\n";
         auto pattern = PATTERNS.at(layers[i].first);
         auto pattern_shield = PATTERNS_SHIELD.at(layers[i].first);
         int colour = layers[i].second;
         for (int i = 0; i < 20*40; i++) {
             for (int j = 0; j < 3; j++) {
                 double bg = (data[i*3+j]) / 255.0;
-                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0;
-                double A = pattern[i] / 255.0;
+                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0 * (pattern[i*2+1] / 255.0);
+                double A = pattern[i*2] / 255.0;
                 data[i*3+j] = (unsigned char)(blendColours(bg, fg, A) * 255);
             }
         }
         for (int i = 0; i < 10*20; i++) {
             for (int j = 0; j < 3; j++) {
                 double bg = (data2[i*3+j]) / 255.0;
-                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0;
-                double A = pattern_shield[i] / 255.0;
+                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0 * (pattern_shield[i*2+1] / 255.0);
+                double A = pattern_shield[i*2] / 255.0;
                 data2[i*3+j] = (unsigned char)(blendColours(bg, fg, A) * 255);
             }
         }
