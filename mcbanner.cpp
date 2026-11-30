@@ -14,59 +14,27 @@
 #include <sys/stat.h>
 
 namespace fs = std::filesystem;
-using std::cout, std::string, std::map, std::array, std::vector, std::ofstream, std::pair, std::all_of, fs::path, fs::directory_iterator;
+using std::cout, std::string, std::map, std::array, std::vector, std::ofstream, std::pair, std::all_of, std::next, fs::path, fs::directory_iterator;
 
 const map<string, string> PATTERN_PSEUDONYMS = {
-    {"b", "base"},
-    {"bo", "border"},
-    {"bri", "bricks"},
-    {"mc", "circle"},
-    {"cre", "creeper"},
-    {"cr", "cross"},
-    {"cbo", "curly_border"},
-    {"ld", "diagonal_left"},
-    {"rud", "diagonal_right"},
-    {"lud", "diagonal_up_left"},
-    {"rd", "diagonal_up_right"},
-    {"flw", "flow"},
-    {"flo", "flower"},
-    {"glb", "globe"},
-    {"gra", "gradient"},
-    {"gru", "gradient_up"},
-    {"gus", "guster"},
-    {"hh", "half_horizontal"},
-    {"hhb", "half_horizontal_bottom"},
-    {"vh", "half_vertical"},
-    {"vhr", "half_vertical_right"},
-    {"moj", "mojang"},
-    {"pig", "piglin"},
-    {"mr", "rhombus"},
-    {"sku", "skull"},
-    {"ss", "small_stripes"},
-    {"bl", "square_bottom_left"},
-    {"br", "square_bottom_right"},
-    {"tl", "square_top_left"},
-    {"tr", "square_top_right"},
-    {"sc", "straight_cross"},
-    {"bs", "stripe_bottom"},
-    {"cs", "stripe_center"},
-    {"dls", "stripe_downleft"},
-    {"drs", "stripe_downright"},
-    {"ls", "stripe_left"},
-    {"ms", "stripe_middle"},
-    {"rs", "stripe_right"},
-    {"ts", "stripe_top"},
-    {"bt", "triangle_bottom"},
-    {"tt", "triangle_top"},
-    {"bts", "triangles_bottom"},
-    {"tts", "triangles_top"},
+    {"bo", "border"},            {"bri", "bricks"},                 {"mc", "circle"},              {"cre", "creeper"},
+    {"cr", "cross"},             {"cbo", "curly_border"},           {"ld", "diagonal_left"},       {"rud", "diagonal_right"},
+    {"lud", "diagonal_up_left"}, {"rd", "diagonal_up_right"},       {"flw", "flow"},               {"flo", "flower"},
+    {"glb", "globe"},            {"gra", "gradient"},               {"gru", "gradient_up"},        {"gus", "guster"},
+    {"hh", "half_horizontal"},   {"hhb", "half_horizontal_bottom"}, {"vh", "half_vertical"},       {"vhr", "half_vertical_right"},
+    {"moj", "mojang"},           {"pig", "piglin"},                 {"mr", "rhombus"},             {"sku", "skull"},
+    {"ss", "small_stripes"},     {"bl", "square_bottom_left"},      {"br", "square_bottom_right"}, {"tl", "square_top_left"},
+    {"tr", "square_top_right"},  {"sc", "straight_cross"},          {"bs", "stripe_bottom"},       {"cs", "stripe_center"},
+    {"dls", "stripe_downleft"},  {"drs", "stripe_downright"},       {"ls", "stripe_left"},         {"ms", "stripe_middle"},
+    {"rs", "stripe_right"},      {"ts", "stripe_top"},              {"bt", "triangle_bottom"},     {"tt", "triangle_top"},
+    {"bts", "triangles_bottom"}, {"tts", "triangles_top"},
 };
 
 const array<int, 16> COLOURS = {
-    0xF9FFFE, 0x9d9d97, 0x474f52, 0x1d1d21,
-    0x835432, 0xb02e26, 0xf9801d, 0xFED83D,
-    0x80C71F, 0x5E7C16, 0x169C9C, 0x3AB3DA,
-    0x3C44AA, 0x8932B8, 0xC74EBD, 0xF38BAA
+    0xF9FFFE, 0x9d9d97, 0x474f52, 0x1d1d21, // white, light_gray, gray, black
+    0x835432, 0xb02e26, 0xf9801d, 0xFED83D, // brown, red, orange, yellow
+    0x80C71F, 0x5E7C16, 0x169C9C, 0x3AB3DA, // lime, green, cyan, light_blue
+    0x3C44AA, 0x8932B8, 0xC74EBD, 0xF38BAA  // blue, purple, magenta, pink
 };
 
 void print_help(string executable) {
@@ -74,7 +42,7 @@ void print_help(string executable) {
     cout << "Patterns are: ";
     for (auto it = PATTERN_PSEUDONYMS.begin(); it != PATTERN_PSEUDONYMS.end(); it++) {
         cout << it->first << " (" << it->second << ")";
-        if (std::next(it) != PATTERN_PSEUDONYMS.end()) cout << ", ";
+        if (next(it) != PATTERN_PSEUDONYMS.end()) cout << ", ";
     }
     cout << "\n";
     cout << "Colours are: ";
@@ -99,6 +67,8 @@ double blendColours(double colourA, double colourB, double alpha) {
 void printPatternANSI(unsigned char* data, int width, int height) {
     for (int i = 0; i < width * height / 2; i++) {
         int x = i % width, y1 = i/width*2, y2 = i/width*2+1;
+        // r1, g1, b1 - foreground, upper half of the symbol
+        // r2, g2, b2 - background, lower half of the symbol
         int r1 = data[(y1*width+x)*3+0],
             g1 = data[(y1*width+x)*3+1],
             b1 = data[(y1*width+x)*3+2],
@@ -117,6 +87,7 @@ vector<pair<string, int>> parseCode(string code) {
     int colour = 0;
     string pattern = "";
     int wordStart = 0;
+
     for (size_t i = 0; i < code.size(); i++) {
         if (!(code[i] == '-' || i + 1 == code.size()))
             continue;
@@ -131,59 +102,48 @@ vector<pair<string, int>> parseCode(string code) {
         }
         wordStart = i + 1;
     }
+
     result.push_back(pair<string, int>("base", 0));
     return result;
+}
+
+template <size_t I, size_t J>
+void updateColours(array<unsigned char, I> *data, int width, int height, string pattern, int colour, const map<string, array<unsigned char, J>> *patterns) {
+    for (int i = 0; i < width*height; i++) {
+        for (int j = 0; j < 3; j++) {
+            double bg = (data->at(i*3+j)) / 255.0;
+            double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0;
+            if (pattern == "")
+                data->at(i*3+j) = (unsigned char)(fg * 255);
+            else if (pattern == "base")
+                data->at(i*3+j) = (unsigned char)(bg * (patterns->at(pattern)[i*2] / 255.0) * 255);
+            else if (patterns->contains(pattern))
+                data->at(i*3+j) = (unsigned char)(blendColours(bg, fg, patterns->at(pattern)[i*2] / 255.0) * 255);
+        }
+    }
 }
 
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         print_help(argv[0]);
-        return 0;
+        return 1;
     }
 
-    array<unsigned char, 20*40*3> data;
-    array<unsigned char, 10*20*3> data2;
-
-    for (size_t i = 0; i < data.size(); i++)
-        data[i] = 0;
-    for (size_t i = 0; i < data2.size(); i++)
-        data2[i] = 0;
+    array<unsigned char, 20*40*3> data = {0};
+    array<unsigned char, 10*20*3> data2 = {0};
 
     vector<pair<string, int>> layers = parseCode(argv[1]);
 
-    for (size_t i = 0; i < layers.size(); i++) {
-        cout << layers[i].first << " " << layers[i].second << "\n";
-        auto pattern = layers[i].first;
-        int colour = layers[i].second;
-        for (int i = 0; i < 20*40; i++) {
-            for (int j = 0; j < 3; j++) {
-                double bg = (data[i*3+j]) / 255.0;
-                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0;
-                if (pattern == "")
-                    data[i*3+j] = (unsigned char)(fg * 255);
-                else if (pattern == "base")
-                    data[i*3+j] = (unsigned char)(bg * (PATTERNS.at(pattern)[i*2] / 255.0) * 255);
-                else if (PATTERNS.contains(pattern))
-                    data[i*3+j] = (unsigned char)(blendColours(bg, fg, PATTERNS.at(pattern)[i*2] / 255.0) * 255);
-            }
-        }
-        for (int i = 0; i < 10*20; i++) {
-            for (int j = 0; j < 3; j++) {
-                double bg = (data2[i*3+j]) / 255.0;
-                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0;
-                if (pattern == "")
-                    data2[i*3+j] = (unsigned char)(fg * 255);
-                else if (pattern == "base")
-                    data2[i*3+j] = (unsigned char)(bg * (PATTERNS_SHIELD.at(pattern)[i*2] / 255.0) * 255);
-                else if (PATTERNS_SHIELD.contains(pattern))
-                    data2[i*3+j] = (unsigned char)(blendColours(bg, fg, PATTERNS_SHIELD.at(pattern)[i*2] / 255.0) * 255);
-            }
-        }
+    for (auto it = layers.begin(); it != layers.end(); it++) {
+        string pattern = it->first;
+        int colour = it->second;
+        updateColours(&data,  20, 40, pattern, colour, &PATTERNS);
+        updateColours(&data2, 10, 20, pattern, colour, &PATTERNS_SHIELD);
     }
-
     printPatternANSI((unsigned char*)data.data(),  20, 40);
     printPatternANSI((unsigned char*)data2.data(), 10, 20);
-    rpng_save_image("out.png", (char*)data.data(), 20, 40, 3, 8);
+
+    rpng_save_image("out.png",        (char*)data.data(),  20, 40, 3, 8);
     rpng_save_image("out_shield.png", (char*)data2.data(), 10, 20, 3, 8);
     return 0;
 }
