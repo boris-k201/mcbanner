@@ -115,7 +115,7 @@ void printPatternANSI(unsigned char* data, int width, int height) {
 vector<pair<string, int>> parseCode(string code) {
     vector<pair<string, int>> result;
     int colour = 0;
-    string pattern = "base";
+    string pattern = "";
     int wordStart = 0;
     for (size_t i = 0; i < code.size(); i++) {
         if (!(code[i] == '-' || i + 1 == code.size()))
@@ -131,6 +131,7 @@ vector<pair<string, int>> parseCode(string code) {
         }
         wordStart = i + 1;
     }
+    result.push_back(pair<string, int>("base", 0));
     return result;
 }
 
@@ -152,23 +153,30 @@ int main(int argc, char* argv[]) {
 
     for (size_t i = 0; i < layers.size(); i++) {
         cout << layers[i].first << " " << layers[i].second << "\n";
-        auto pattern = PATTERNS.at(layers[i].first);
-        auto pattern_shield = PATTERNS_SHIELD.at(layers[i].first);
+        auto pattern = layers[i].first;
         int colour = layers[i].second;
         for (int i = 0; i < 20*40; i++) {
             for (int j = 0; j < 3; j++) {
                 double bg = (data[i*3+j]) / 255.0;
-                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0 * (pattern[i*2+1] / 255.0);
-                double A = pattern[i*2] / 255.0;
-                data[i*3+j] = (unsigned char)(blendColours(bg, fg, A) * 255);
+                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0;
+                if (pattern == "")
+                    data[i*3+j] = (unsigned char)(fg * 255);
+                else if (pattern == "base")
+                    data[i*3+j] = (unsigned char)(bg * (PATTERNS.at(pattern)[i*2] / 255.0) * 255);
+                else if (PATTERNS.contains(pattern))
+                    data[i*3+j] = (unsigned char)(blendColours(bg, fg, PATTERNS.at(pattern)[i*2] / 255.0) * 255);
             }
         }
         for (int i = 0; i < 10*20; i++) {
             for (int j = 0; j < 3; j++) {
                 double bg = (data2[i*3+j]) / 255.0;
-                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0 * (pattern_shield[i*2+1] / 255.0);
-                double A = pattern_shield[i*2] / 255.0;
-                data2[i*3+j] = (unsigned char)(blendColours(bg, fg, A) * 255);
+                double fg = ((colour >> (8*(2-j))) & 0xff ) / 255.0;
+                if (pattern == "")
+                    data2[i*3+j] = (unsigned char)(fg * 255);
+                else if (pattern == "base")
+                    data2[i*3+j] = (unsigned char)(bg * (PATTERNS_SHIELD.at(pattern)[i*2] / 255.0) * 255);
+                else if (PATTERNS_SHIELD.contains(pattern))
+                    data2[i*3+j] = (unsigned char)(blendColours(bg, fg, PATTERNS_SHIELD.at(pattern)[i*2] / 255.0) * 255);
             }
         }
     }
