@@ -1,12 +1,20 @@
 # mcbanner - cli util for drawing minecraft banners
 
-Usage: `mcbanner "<base colour>-<pattern1>-<colour1>-<pattern2>-<colour2>..."`
+## Usage:
+
+```./mcbanner[options] ["<base colour>-<pattern1>-<colour1>-<pattern2>-<colour2>..."] <out_path>```
+
+## Options:
+
+```
+-p, --print - display results in 24-bit ANSI art
+-s, --shield - render in shield size, instead of banner size
+-v, --verbose - print full names and colour codes of applied patterns
+```
 
 Start without arguments to see list of colours and patterns.
 
-Result is saved to `out.png` and also printed to standard output with 24-bit true colour ANSI.
-
-To set the banner background, set `base` as the first pattern.
+If multiple patterns, resulting images are saved to out_path.1.png, out_path.2.png etc.
 
 ---
 
